@@ -1,0 +1,94 @@
+import pandas as pd
+
+# -----------------------------
+# 1. Dataset
+# -----------------------------
+data = pd.DataFrame({
+    'Stall_ID': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    'Stall_Name': ['Brew Haven Café', 'Noodle Nook Ramen Shop', 'Biryani ni Neneng B',
+                   'Sisig Stop', 'Burger ng Bayan', 'Balbacua Bisaya', 'Lugaw Express',
+                   'Tofu’s Squares', 'Halo-Halo Hub', 'Alkaline Dragon Fruit Juice'],
+    'Category': ['Beverages', 'Snacks', 'Halal Food', 'Main Course', 'Main Course', 'Main Course', 'Snacks', 'Vegetarian', 'Desserts', 'Beverages'],
+    'Sales_PHP': [156000, 182000, 120000, 180000, 175000, 165000, 130000, 95000, 110000, 85000],
+    'Customer_Rating': [4.5, 4.6, 4.4, 4.7, 4.5, 4.3, 4.2, 4.1, 4.3, 4.0],
+    'Month': ['January'] * 10,
+    'Delivery_Option': ['Yes', 'Yes', 'No', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'No', 'Yes'],
+    'Feedback_Count': [83, 72, 60, 90, 85, 78, 50, 40, 55, 35],
+    'Owner_Name': ['Dela Cruz', 'Santos', 'Neneng B', 'Reyes', 'Cruz', 'Dela Rosa', 'Villanueva', 'Bautista', 'Ramos', 'Tan']
+})
+
+# -----------------------------
+# 2. Expenses
+# -----------------------------
+expenses = pd.DataFrame({
+    'Stall_ID': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    'Rent': [35000, 40000, 30000, 45000, 42000, 40000, 32000, 25000, 28000, 22000],
+    'Utilities': [12000, 15000, 10000, 18000, 16000, 15000, 10000, 8000, 10000, 8000],
+    'Marketing': [8000, 9000, 6000, 12000, 10000, 9000, 7000, 5000, 6000, 4000]
+})
+
+# Merge expenses into main data
+data = pd.merge(data, expenses, on='Stall_ID', how='left')
+
+# -----------------------------
+# 3. Cleaning
+# -----------------------------
+# Fill missing Feedback_Count with 0 (though none are missing here)
+data['Feedback_Count'] = data['Feedback_Count'].fillna(0)
+# Remove duplicates if any
+data = data.drop_duplicates()
+
+# -----------------------------
+# 4. Net Profit Calculation
+# -----------------------------
+data['Net_Profit'] = data['Sales_PHP'] - (data['Rent'] + data['Utilities'] + data['Marketing'])
+
+# -----------------------------
+# 5. Performance Score Calculation
+# -----------------------------
+data['Performance_Score'] = (data['Customer_Rating'] * 20) + (data['Feedback_Count'] / 2)
+
+# -----------------------------
+# 6. Filtering & Sorting
+# -----------------------------
+high_rating_stalls = data[data['Customer_Rating'] > 4.4]
+delivery_stalls = data[data['Delivery_Option'] == "Yes"]
+sorted_by_sales = data.sort_values(by='Sales_PHP', ascending=False)
+performance_ranked = data.sort_values(by='Performance_Score', ascending=False)
+top_profit_stalls = data.sort_values(by='Net_Profit', ascending=False)
+
+# -----------------------------
+# 7. Grouping
+# -----------------------------
+category_summary = data.groupby('Category').agg({'Sales_PHP': 'mean', 'Customer_Rating': 'mean'})
+delivery_count = delivery_stalls.shape[0]
+
+# -----------------------------
+# 8. Pivot Table & Melt
+# -----------------------------
+pivot_table = data.pivot_table(values='Sales_PHP', index='Month', columns='Category', aggfunc='sum', fill_value=0)
+long_format = pivot_table.reset_index().melt(id_vars='Month', var_name='Category', value_name='Sales_PHP')
+
+# -----------------------------
+# 9. Display Results
+# -----------------------------
+print("=== All Data ===")
+print(data)
+print("\n=== High Rating Stalls (>4.4) ===")
+print(high_rating_stalls[['Stall_Name', 'Customer_Rating']])
+print("\n=== Stalls Offering Delivery ===")
+print(delivery_stalls[['Stall_Name', 'Delivery_Option']])
+print("\n=== Sorted by Sales (Descending) ===")
+print(sorted_by_sales[['Stall_Name', 'Sales_PHP']])
+print("\n=== Category Summary (Mean Sales and Rating) ===")
+print(category_summary)
+print("\n=== Number of Stalls with Delivery ===")
+print(delivery_count)
+print("\n=== Top 3 Stalls by Net Profit ===")
+print(top_profit_stalls[['Stall_Name', 'Net_Profit']].head(3))
+print("\n=== Performance Ranking (Descending) ===")
+print(performance_ranked[['Stall_Name', 'Performance_Score']])
+print("\n=== Pivot Table (Sales by Month and Category) ===")
+print(pivot_table)
+print("\n=== Long Format (Melted Pivot) ===")
+print(long_format)
